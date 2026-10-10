@@ -1,7 +1,7 @@
 interface:
-  display_name: "DMC5 Arcade"
-  short_description: "Restore DMC5 Arcade scenes in UE5"
-  default_prompt: "Use $dmc5-arcade and its golden-case quickstart to restore a DMC5 RE Engine Arcade scene in UE5 with exact transforms, materials, Unlit preview, validation, and E-drive backups."
+  display_name: "DMC5 Arcade & Characters"
+  short_description: "Restore DMC5 scenes, animation and coat motion in UE5"
+  default_prompt: "Use $dmc5-arcade to restore the selected DMC5 scene or character in UE5, following the relevant binding, locomotion, clothing and source-validation workflow with the bundled tools."
 
 policy:
   allow_implicit_invocation: true

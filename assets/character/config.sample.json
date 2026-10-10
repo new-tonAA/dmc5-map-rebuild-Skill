@@ -1,0 +1,25 @@
+{
+  "project": "D:/HeavyTest/MobileLightStudy.uproject",
+  "output_root": "D:/HeavyTest/Saved/work/character_replay",
+  "author_work": "D:/HeavyTest/Saved/work/character_replay/author",
+  "chain_work": "D:/HeavyTest/Saved/work/character_replay/chains",
+  "game_root": "D:/SteamLibrary/steamapps/common/Devil May Cry 5",
+  "extract_root": "D:/DMC5_Extract/natives/x64",
+  "reference_archive_root": "D:/GuaMayCry_Extract/paks",
+  "reader_modules": "D:/HeavyTest/Saved/work/VergilChainResearch/RE-Chain-Editor/modules",
+  "rei_parent": "D:/DMC5_Work",
+  "source_body_chain": "D:/DMC5_Extract/natives/x64/character/player/pl0300_vergil/pl0300_body/pl0300.chain.21",
+  "source_hair_chain": "D:/DMC5_Extract/natives/x64/character/player/pl0300_vergil/pl0300_03_hair/pl0300_03.chain.21",
+  "source_body_mesh": "D:/DMC5_Extract/natives/x64/character/player/pl0300_vergil/pl0300_body/pl0300.mesh.1808282334",
+  "target_metadata": "D:/HeavyTest/Saved/work/GuaMayCryResearch/json_target_mesh/SK_DMC5_Vergil.metadata.json",
+  "material_manifest": "D:/DMC5_Work/out/materials_vergil.json",
+  "ffmpeg": "C:/Program Files/Netease/POPO/popo/POPORecorder/ffmpeg.exe",
+  "chain_result": "ue_chain_source_result_final60_retry.json",
+  "protected_manifests": [
+    "D:/HeavyTest/Backups/vergil_before_chain_sim_20261010/protected_hashes.json",
+    "D:/HeavyTest/Backups/vergil_author_binding_20261010/protected_hashes.json",
+    "D:/HeavyTest/Backups/vergil_locomotion_before_20261010/shared_character_parent_hashes.json"
+  ],
+  "allow_asset_writes": false,
+  "allow_automated_pie": false
+}

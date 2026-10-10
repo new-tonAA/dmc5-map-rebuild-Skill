@@ -1,13 +1,13 @@
 ---
 name: dmc5-arcade
-description: Reconstruct DMC5 / Devil May Cry 5 RE Engine maps in UE5 from SCN, mesh, MDF, and TEX assets. Use for DMC5 map extraction, location02 / M2, l02_01_arcade / Arcade, PropsLarge, transform assembly, material repair, texture import, or UE5 scene restoration.
+description: Reconstruct DMC5 scenes and characters in UE5 from local RE Engine files or authorized reference assets. Use for M2 Arcade maps, transforms, materials, skeletal animation binding, bone-basis conversion, locomotion, and coat or hair secondary-motion diagnosis and simulation.
 metadata:
-  short-description: DMC5 to UE5 arcade scene restoration
+  short-description: DMC5 to UE5 scene and character restoration
 ---
 
 # Purpose
 
-Use this skill for DMC5 RE Engine scene reconstruction in Unreal Engine 5, especially areas containing architecture, PropsLarge, roofs, signs, fake lights, and original materials.
+Use this skill for DMC5 RE Engine scene and character reconstruction in Unreal Engine 5. Scene assembly, character binding, locomotion, materials, and clothing simulation have separate validation gates.
 
 Lighting restoration is a separate, staged workstream. Do not describe an Arcade reconstruction as lighting-complete merely because a DirectionalLight, SkyLight, LUT, or a few helper lights are present. Read [references/arcade-lighting-status.md](references/arcade-lighting-status.md) before changing source lights.
 
@@ -15,13 +15,29 @@ This is a workflow skill, not an asset pack. It does not require a bundled `.upr
 
 Before using it, define local paths for the target UE project, UE executable, DMC5 extraction, Blender REI add-on, and backup directory. Use placeholders such as `<UE_PROJECT>`, `<UE_ROOT>`, `<DMC5_EXTRACT>`, `<REI_ADDON>`, and `<BACKUP_ROOT>` in scripts and notes.
 
+# Choose the workflow
+
+- **Scene / M2 Arcade:** continue with the existing scene workflow below; its actor counts and lighting gates do not apply to character binding.
+- **Character binding:** read [references/character/binding-pipeline.md](references/character/binding-pipeline.md) for source extraction, true mesh bind basis, matrix-preserving conversion, root strategy, and raw/compressed validation.
+- **Playback / locomotion:** read [references/character/ue-validation-and-playback.md](references/character/ue-validation-and-playback.md).
+- **Coat / hair / accessories:** read [references/character/secondary-motion.md](references/character/secondary-motion.md) and [references/character/chain-pipeline.md](references/character/chain-pipeline.md); retain already-correct body animation.
+- **Executable tools / native implementation:** read [references/character/toolkit.md](references/character/toolkit.md) for bundled tools, dependencies, configuration, integration and reproducible commands. These tools are included in this skill, not only in a local project.
+- **Missing author reference data:** read [references/local-game-sources.md](references/local-game-sources.md); inspect the matching original-game resources rather than inventing parameters.
+- **HeavyTest continuation:** read [references/character/heavytest-20261010.md](references/character/heavytest-20261010.md). Dated evidence and limitations are not universal guarantees.
+- **Earlier local scene repair work:** read [references/local-scene-history.md](references/local-scene-history.md) and [references/round2-source-truth.md](references/round2-source-truth.md). These preserve local source-truth fixes without replacing newer remote scene/lighting status.
+
+Character helpers are in `scripts/character/` and the native reference module is in `assets/character/native/`. This is one unified skill; the old character-animation skill name is only a compatibility entry.
+
 # Safety and scope
 
 - Operate only on the user-selected `<UE_PROJECT>`.
 - Before any Unreal operation, inspect `UnrealEditor.exe` command lines and refuse to kill, restart, or modify unrelated projects.
-- Use a dedicated final level such as `/Game/Maps/M2_Arcade_Final`; do not continue old half-finished levels.
+- For scene restoration use a dedicated final level such as `/Game/Maps/M2_Arcade_Final`; for character experiments preserve the final scene and use a separate map such as `/Game/Maps/M2_Arcade_Vergil`.
 - Put backups under the user-selected `<BACKUP_ROOT>`.
 - On a 4 GB GPU, validate one area at a time; do not open a total M2 overview or load all regions together.
+- Keep original game archives and extracted source files read-only. Back up before replacing UE source or assets. Bundled asset-writing tools require explicit configuration and a matching project; never run them in the user's interactive editor for unattended validation.
+
+The historical workflows and lighting gates below apply to **scene restoration only**.
 
 # Proven workflow
 

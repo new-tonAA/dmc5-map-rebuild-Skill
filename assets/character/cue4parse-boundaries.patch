@@ -1,0 +1,19 @@
+diff --git a/CUE4Parse/Globals.cs b/CUE4Parse/Globals.cs
+--- a/CUE4Parse/Globals.cs
++++ b/CUE4Parse/Globals.cs
+@@ -13,3 +13,4 @@ public static class Globals
+     public static bool FatalObjectSerializationErrors = false;
+     public static bool WarnMissingImportPackage = true;
++    public static Action<string, long, long>? DeserializationBoundaryCallback;
+ }
+diff --git a/CUE4Parse/UE4/Assets/AbstractUePackage.cs b/CUE4Parse/UE4/Assets/AbstractUePackage.cs
+--- a/CUE4Parse/UE4/Assets/AbstractUePackage.cs
++++ b/CUE4Parse/UE4/Assets/AbstractUePackage.cs
+@@ -87,6 +87,7 @@ protected void DeserializeObject(UObject obj, FAssetArchive Ar, long serialSize)
+         {
+             if (serialSize == 0) return; // Empty Export
+             obj.Deserialize(Ar, validPos);
++            Globals.DeserializationBoundaryCallback?.Invoke($"{Ar.Name}:{obj.ExportType}:{obj.Name}", Ar.Position, validPos);
+ #if DEBUG
+             var remaining = validPos - Ar.Position;
+             switch (remaining)
