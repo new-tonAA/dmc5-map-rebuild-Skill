@@ -35,7 +35,7 @@ Character helpers are in `scripts/character/` and the native reference module is
 - Before any Unreal operation, inspect `UnrealEditor.exe` command lines and refuse to kill, restart, or modify unrelated projects.
 - For scene restoration use a dedicated final level such as `/Game/Maps/M2_Arcade_Final`; for character experiments preserve the final scene and use a separate map such as `/Game/Maps/M2_Arcade_Vergil`.
 - Put backups under the user-selected `<BACKUP_ROOT>`.
-- On a 4 GB GPU, validate one area at a time; do not open a total M2 overview or load all regions together.
+- On a 4 GB GPU, validate one area at a time; do not open a total M2 overview or load all regions together. On any shared-memory or small-VRAM machine, measure RAM/VRAM/disk headroom first and follow the hardware budget rules in [references/source-acquisition-and-engine-gates.md](references/source-acquisition-and-engine-gates.md); audit through the AssetRegistry instead of loading payloads, and record the resolution/feature flags/pool sizes beside every parity number.
 - Before opening any inherited backup, read `FileVersionUE5` from the `.uasset`/`.umap` header and confirm the target engine supports it. Never byte-patch a newer version word down; see the engine-gate reference.
 - Before promising C++ modules or native plugins on Windows, check the Smart App Control policy state; when it is enforced, plan a Python-only path or ask the user to change the machine policy.
 - Keep original game archives and extracted source files read-only. Back up before replacing UE source or assets. Bundled asset-writing tools require explicit configuration and a matching project; never run them in the user's interactive editor for unattended validation.

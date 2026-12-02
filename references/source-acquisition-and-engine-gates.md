@@ -169,3 +169,47 @@ Use these instead of "looks close". Freeze camera, resolution and post-process b
 
 Never report G3/G4 as passed because lights or a LUT exist, and never report G5 without an A/B
 capture pair at a frozen viewpoint.
+
+# 8. Hardware budget — match the settings to the machine, not to the ideal
+
+Pixel parity is a *same-machine, same-resolution, same-settings* comparison. It is not a claim that
+the target machine reproduces a console or high-end PC build. Measure the machine first, then pick
+the comparison resolution from what it can sustain, and record both numbers next to every result.
+
+Measure before the first launch:
+
+```powershell
+(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB
+(Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion)
+(Get-CimInstance Win32_ComputerSystem).AutomaticManagedPagefile
+Get-PSDrive C, D, E | Select-Object Name, @{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}}
+```
+
+`Win32_VideoController.AdapterRAM` is unreliable on integrated GPUs (it often reports 1 GB while the
+GPU actually draws from system RAM). Treat the measured figure as an upper bound only.
+
+Rules that follow from a shared-memory / integrated or small-VRAM target:
+
+- **One region at a time.** Never open a whole-city overview, never load all prop families, never
+  run a "select all + load" audit. Audit counts through the AssetRegistry, which does not load
+  payloads, and only `load_asset` the single asset under test.
+- **Never max out the renderer while iterating.** Lumen, Nanite, Virtual Shadow Maps, volumetric
+  fog at high density, SSR at high quality, TSR at high quality all multiply cost on an iGPU. Do
+  parity work with the cheapest feature set that reproduces the source pass structure, and record
+  which features are off so the diff can be explained.
+- **Cap streaming explicitly** instead of letting the engine guess: set a texture pool ceiling and a
+  temp-memory ceiling, and apply a positive texture LOD bias during iteration. Reload the shader
+  cache once, not per run.
+- **Turn the editor into a viewer for audits.** Disable realtime viewport, use Unlit for texture
+  review, and prefer commandlet/Python runs (`-NullRHI` where the task does not need rendering) so
+  the editor is not holding a full scene in memory while a script walks assets.
+- **Guarantee headroom before a heavy load.** On a 16 GB machine with other applications open,
+  free physical memory is routinely under 2 GB. A system-managed pagefile may refuse to grow on a
+  full volume, which is exactly how a 15 GB allocation turns into a hard editor crash with no
+  diagnostic beyond `Ran out of memory allocating ...`. Check free RAM and free disk first, and
+  close the editor between independent heavy validations.
+- **Free the scene between areas.** Unload the level or restart the commandlet between regions
+  rather than accumulating referenced assets; UE will not release them while the map holds actors.
+- **Record the budget with the result.** Every G5/G7 number must state resolution, feature flags,
+  pool sizes and the machine, otherwise it cannot be reproduced or compared later.
+
