@@ -112,9 +112,66 @@ Keep two separate counts and never merge them:
 - **verified by tests** — moves with a test that asserts the exact `action_id` for the documented
   input sequence. Coverage without an asserting test is not coverage.
 
-Known remaining gaps, each with its reason: `Beowulf.LunarPhase2` (requires an active devil trigger
-form), `MirageEdge.Stinger2` (upgrade gate), and the five `MISSING_ANIMATION` rows (taunts, Sin Devil
-Trigger, World of V) which the reference project itself has no clips for.
+Measured on the reference dump after the gates in section 7 and the derives in section 8 were added:
+**48 / 53 resolvable, 45 asserting tests**. The only unresolved rows are the five
+`MISSING_ANIMATION` ones (three taunts, Sin Devil Trigger, World of V) which the reference project
+itself has no clips for. Do not "finish" those without new animation data.
+
+# 7. Upgrade and form gates
+
+Three moves replace a base move once a skill is purchased, one replaces it only inside the
+devil-trigger form. Model them as slots, never as edit-in-place action ids:
+
+| base | replacement | gate |
+|---|---|---|
+| `MirageEdge.Stinger` (1350) | `MirageEdge.Stinger2` (1360) | learned 1360 |
+| `MirageEdge.AirAttack.HelmBreaker` (1330) | `...HelmBreaker2` (1340) | learned 1340 |
+| `Beowulf.AirAttack.Starfall` (1170) | `...Starfall2` (1180) | learned 1180 |
+| `Beowulf.LunarPhase` (1190) | `Beowulf.LunarPhase2` (1200) | devil-trigger **form** active |
+
+A full gauge is not the form: the catalog is explicit that "满槽不等于已变身", so a full gauge must not
+unlock 1200. Both the learned-skill and form gates live in the data row, not in code branches.
+
+# 8. Hit-derived follow-ups
+
+`Yamato.RapidSlash` (1060) → `Yamato.RisingStar` (1070) and `MirageEdge.Stinger` (1350) →
+`MirageEdge.MillionStab` (1370) need three conditions together: the dash actually connected, the
+attack key is still held, and at least 0.25 s has passed since the hit. A derive resolved on press
+alone fires on whiffed dashes; a derive resolved on action end alone cannot be chained.
+
+# 9. Hit reaction versus guard
+
+- A guard absorbs only **frontal** damage, costs 0.1 concentration per hit, and scales the damage to
+  20%. It must already be active; it does not interrupt hit-stun.
+- Any other incoming hit cuts the current action, clears the cached back->forward gesture and the
+  charge arming, and starts a 0.4 s stun during which input is ignored. Forgetting the gesture reset
+  is the classic cause of "a move fires by itself after I get hit".
+
+# 10. Porting the model to Unreal
+
+The portable structure that worked:
+
+```
+Source/<Module>/Public/VergilActionTypes.h        enums + FVergilActionRow + FVergilActionInstance
+Source/<Module>/Public/VergilActionComponent.h    input API, resources, tuning, delegates
+Source/<Module>/Private/VergilActionComponent.cpp resolver, gestures, hit reaction
+<Data>/vergil_action_slots.csv                     (weapon, slot) -> action id, imported as UDataTable
+```
+
+Rules that keep the port honest:
+
+1. **Resolve slots, not action ids.** The resolver asks for `(weapon, slot)`; a table row decides which
+   action id currently occupies that slot. Upgrades then cost one data row instead of a code branch.
+2. **Generate the table from the model**, never by hand. The generator reads the same dictionaries the
+   tested model uses, so the UE table cannot drift from the tests.
+3. **Keep the same constant names and values** as the model (`FastTapWindow`, `HoldThreshold`,
+   `DualKeyWindow`, ...) so a diff reads as a diff of behaviour, not of vocabulary.
+4. **Re-run the model's test table against the port** before trusting it. A port that is only eyeballed
+   in-editor has no regression signal; that is how dual-key order and the cached forward gesture get
+   lost in the first refactor.
+5. Compiled status is a separate claim from ported status. If the target machine cannot build (for
+   example a Windows Smart App Control policy), say "ported, not compiled" explicitly, and keep the
+   model as the only executable evidence.
 
 # 6. Porting rule
 
