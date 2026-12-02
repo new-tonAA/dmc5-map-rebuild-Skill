@@ -20,6 +20,7 @@ Before using it, define local paths for the target UE project, UE executable, DM
 - **Scene / M2 Arcade:** continue with the existing scene workflow below; its actor counts and lighting gates do not apply to character binding.
 - **Character binding:** read [references/character/binding-pipeline.md](references/character/binding-pipeline.md) for source extraction, true mesh bind basis, matrix-preserving conversion, root strategy, and raw/compressed validation.
 - **Playback / locomotion:** read [references/character/ue-validation-and-playback.md](references/character/ue-validation-and-playback.md).
+- **Vergil moveset / input and combo rules:** read [references/vergil-action-rules.md](references/vergil-action-rules.md) for the exported 68-entry catalog, the timing windows, the action-id rule matrix, and the coverage-versus-verified discipline.
 - **Coat / hair / accessories:** read [references/character/secondary-motion.md](references/character/secondary-motion.md) and [references/character/chain-pipeline.md](references/character/chain-pipeline.md); retain already-correct body animation.
 - **Executable tools / native implementation:** read [references/character/toolkit.md](references/character/toolkit.md) for bundled tools, dependencies, configuration, integration and reproducible commands. These tools are included in this skill, not only in a local project.
 - **Missing author reference data:** read [references/local-game-sources.md](references/local-game-sources.md); inspect the matching original-game resources rather than inventing parameters.
