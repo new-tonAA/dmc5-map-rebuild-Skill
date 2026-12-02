@@ -156,6 +156,20 @@ Check with:
 # 1 = enforced, 2 = evaluation, 0/absent = off
 ```
 
+Measured effect of the policy (MSVC 14.38 on the same machine):
+
+| step | result |
+|---|---|
+| `cl.exe` compile a plain C++ console program | **works** (`hello.obj` + `hello.exe` produced) |
+| run that freshly built `hello.exe` | **blocked**: `An Application Control policy has blocked this file` |
+| load a freshly built `.dll` into a signed host (UBT) | **blocked**: `FileLoadException 0x800711C7` |
+| run a downloaded release binary of a known tool | works (reputation/signature path) |
+
+So "it compiled" proves nothing about the code being runnable, and a local test harness built on this
+machine cannot execute either. Verification has to fall back to: static consistency checks over the
+port (declarations vs definitions, arity, generated-header placement), a runnable model in another
+language as the behavioural oracle, and explicit "not executed" labels in the report.
+
 Enforced value `1` blocks the dynamically compiled build-rule assemblies, so **no** C++ project
 (and no C++ plugin such as a native MCP bridge) can be built, regardless of path or signature.
 Practical consequences and workarounds:
