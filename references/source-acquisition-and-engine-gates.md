@@ -78,7 +78,43 @@ name/hash mapping. Workable fallbacks, in cost order:
    and lets you identify files by what they point at rather than by name.
 3. Only if a variant hash is confirmed elsewhere, add it here with the exact string form used.
 
-# 4. Engine version gate — read it before opening a foreign backup
+# 4. Reading a packaged Shipping build (cooked reference)
+
+A collaborative build is usually delivered as `<Project>\Windows\<Name>_chunk\{Binaries,Content\Paks}`
+plus `BuildInfo.json`. Read `BuildInfo.json` first — it carries `package`, `built`, `configuration`,
+`git_head` and sometimes a `source_snapshot_sha256`. It does **not** carry the engine version.
+
+Two independent probes give the engine floor, and only the second one is decisive:
+
+1. **IoStore TOC version** — `.utoc` starts with the 16-byte magic `-==--==--==--==-` followed by a
+   `u8` version. UE 5.6 tops out at `ReplaceIoChunkHashWithIoHash` (value 8), and newer engines reuse
+   the same value, so a match here does **not** prove the build is 5.6.
+2. **Pak footer version** — the last ~2 KB of the `.pak` contains the footer magic
+   `E1 12 6F 5A` followed by an `int32` version. Ask the target engine's `UnrealPak.exe` to list the
+   pak: if it answers `Invalid pak file version (N)`, the build is newer than that engine. Observed
+   on UE 5.6.1: a 5.x project shipped a pak version `12` and 5.6 refused it, while the same build's
+   `.utoc` reported version 8. The engine floor therefore has to be read from the pak footer.
+
+Cross-check with cooked package headers when a reader is available: a cooked `.uasset` still starts
+with `C1 83 2A 9E` and the `FileVersionUE5` word at `+0x10`, exactly like editor content.
+
+Unpacking such a build without its matching engine:
+
+- `retoc` (v0.1.5 tested) can enumerate raw chunks (`list`, `info`) — chunk ids and types
+  (`ExportBundleData`, `BulkData`, `ShaderCode`) — and reports `compression_methods: [Oodle]`.
+- It **cannot** recover package paths for a build newer than its supported container-header
+  versions: `Failed to parse ContainerHeader ... Package metadata will be unavailable: failed to
+  fill whole buffer`, then `packages: 0`, `container_header_version: None`. Placing
+  `oo2core_9_win64.dll` next to the tool does not change that; the limitation is the header layout,
+  not the decompressor.
+- Do not spend time brute-forcing package names from cooked data. Either get the matching engine
+  version, or use the build only as a runnable visual reference for A/B capture.
+
+A Shipping build is still valuable as a *reference renderer*: it produces the collaborator's final
+look, so it can serve as the B side of a G5 comparison without unpacking anything. Check free RAM
+before launching it on a small-memory machine, and record its resolution and feature flags.
+
+# 4b. Engine version gate — read it before opening a foreign backup
 
 `.uasset` / `.umap` header layout (little endian, `LegacyFileVersion == -9`):
 
