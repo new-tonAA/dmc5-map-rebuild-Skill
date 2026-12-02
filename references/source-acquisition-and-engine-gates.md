@@ -1,0 +1,171 @@
+# Source acquisition and engine gates (verified 2026-12-02)
+
+Hard facts measured on a retail **Steam** install of DMC5 and on UE 5.6.1. Each item below
+was confirmed by direct inspection; the negative results are recorded so nobody repeats them.
+
+Placeholders: `<DMC5_INSTALL>` = Steam library folder of the game, `<UE_ROOT>` = engine install,
+`<UE_PROJECT>` = target UE project.
+
+# 1. What a Steam install actually gives you
+
+`<DMC5_INSTALL>` contains:
+
+- `re_chunk_000.pak` (about 31 GB in the retail build) — the base archive.
+- `re_chunk_000.pak.patch_001..00N` — override layers. They must be applied **in numeric order
+  on top of the base**, never read standalone. One patch can carry several GB of replacements.
+- `re_dlc_000.pak` — may be an empty stub.
+- Any mod framework output (`reframework/`, `natives/`, `dinput8.dll`, ...). This is **not** game
+  source data; do not treat modded loose files as source truth.
+
+There is no separate extraction folder. If `<DMC5_EXTRACT>` is referenced by an older report and
+does not exist on the machine, the pipeline must be re-seeded from the archive above.
+
+# 2. AKPK (RE Engine pak) header and entry table — measured layout
+
+```
+offset  size  field
+0x00    4     magic "KPKA" (bytes 4B 50 4B 41)
+0x04    2     version = 4 for DMC5/RE2-era builds
+0x06    2     flags/reserved = 0
+0x08    4     fileCount (u32)            e.g. 66948
+0x0C    12    build/hash blob (opaque, do not interpret)
+0x18    8     dataStart (u64)            == 0x10 + fileCount * 48
+0x20    8     additional table field (opaque, e.g. 0x0D42)
+0x28    8     additional table field (opaque, e.g. 0x55B0)
+0x30    8     additional table field (opaque, e.g. 0x1402)
+```
+
+Entry table starts at `0x10`, **48 bytes per entry**:
+
+```
++0x00  u64   index (descending counter, not a name)
++0x08  16B   opaque identity / hash field
++0x18  u64   file offset (absolute, first file lands right above dataStart)
++0x20  u64   file size
++0x28  u64   additional field
+```
+
+Sanity check that has to hold: `dataStart - 0x10 == fileCount * 48`. On a 66948-entry pak this is
+`0x3108D0`; the first entry's offset (`0x311612` in the measured build) sits just above it.
+
+# 3. Negative result: the archive stores no path names, and common Murmur3 does not match
+
+- Scans of the first 16 MB, the last 8 MB, `DevilMayCry5.exe` (136 MB) and
+  `re2_framework_log.txt` found **zero** occurrences of `location02`, `.scn.19`, `.tex.11` or
+  `Prefab/`. Names are not recoverable from strings.
+- A self-tested MurmurHash3 (x86_32 verified against `("hello", 0) == 0x248BFA47`,
+  x64_128 verified against `("hello", 0) == 0xCBD8A7B341BD9B02 / 0x5B1E906A48AE1D19`) was run
+  against 326 path variants:
+  - base paths taken from parsed SCN truth, e.g.
+    `Props/mesh/sm0038_storeWood01_01/sm0038_storeWood01_01.mesh`,
+    `Props/mesh/sm0038_storeWood01_01/sm0038_storeWood01_01.mdf2`,
+    `Prefab/Environments/StatickPropsHolder.pfb`,
+    `location02/light/l02_common.scn.19`;
+  - variants: lower/asis, with/without extension, leading `/`, `nativePC/` prefix, `\`
+    separators, trailing `/`, `+".10"/".11"/".19"` suffixes;
+  - seeds `0`, `0xFFFFFFFF`, `0x9747B28C`; compared against every aligned 4-byte word and every
+    16-byte entry field.
+  - **Result: 0 hits.** Do not assume an off-the-shelf Murmur3 variant maps these paths.
+
+Consequence: you cannot extract "the file for path P" from a Steam pak without an external
+name/hash mapping. Workable fallbacks, in cost order:
+
+1. Import a community hash list / extraction tool that already carries the mapping, then extract
+   only the resources you need.
+2. Bruteforce by content magic: walk the entry table, pull each entry's header bytes, and classify
+   by magic (SCN, MDF2, TEX, MESH, PFB). SCN and MDF payloads carry human-readable resource paths
+   inside their RSZ user data, so a second pass over the candidates rebuilds the reference graph
+   and lets you identify files by what they point at rather than by name.
+3. Only if a variant hash is confirmed elsewhere, add it here with the exact string form used.
+
+# 4. Engine version gate — read it before opening a foreign backup
+
+`.uasset` / `.umap` header layout (little endian, `LegacyFileVersion == -9`):
+
+```
++0x00  4  package tag  C1 83 2A 9E
++0x04  4  LegacyFileVersion  (negative, e.g. -9)
++0x08  4  LegacyUE3Version
++0x0C  4  FileVersionUE4     (e.g. 522)
++0x10  4  FileVersionUE5     <-- the engine gate
+```
+
+- UE 5.6.1 supports `FileVersionUE5 <= 1017`
+  (last enum in `Engine/Source/Runtime/Core/Public/UObject/ObjectVersion.h` is
+  `OS_SUB_OBJECT_SHADOW_SERIALIZATION`).
+- A backup authored in a newer engine shows `1018` or above and **will not load** in 5.6.
+- Do not "fix" this by rewriting the version word to 1017. Tried on 4284 packages: the editor
+  starts, then dies during asset discovery with a bogus multi-GB allocation
+  (`Ran out of memory allocating 15534003664`), because the newer layout is parsed against older
+  field rules and every subsequent offset shifts. Revert immediately if you already did it.
+- Also strip plugins that do not exist in the target engine; a `.uproject` from a newer build may
+  list `ModelContextProtocol`, `ToolsetRegistry`, `AllToolsets`, which 5.6 does not ship.
+- Correct options: install the matching engine, or rebuild the content from source truth in the
+  target engine. There is no byte-level downgrade path.
+
+# 5. Windows Smart App Control blocks all UBT compilation
+
+Symptom, from `Build.bat`:
+
+```
+Unhandled exception: FileLoadException: Could not load file or assembly
+'<UE_PROJECT>\Intermediate\Build\BuildRules\<Project>ModuleRules.dll'.
+应用程序控制策略已阻止此文件。 (0x800711C7)
+```
+
+Check with:
+
+```powershell
+(Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy').VerifiedAndReputablePolicyState
+# 1 = enforced, 2 = evaluation, 0/absent = off
+```
+
+Enforced value `1` blocks the dynamically compiled build-rule assemblies, so **no** C++ project
+(and no C++ plugin such as a native MCP bridge) can be built, regardless of path or signature.
+Practical consequences and workarounds:
+
+- Keep the target project content-only (`"Modules": []`) while the policy is on, and drive the
+  editor through Python instead of a game module.
+- Python-only integrations still work: drop a plugin's `Content/Python` tree into
+  `<UE_PROJECT>/Content/Python` and let `PythonScriptPlugin` run `init_unreal.py` on startup.
+  This is how a C++-plugin-based MCP bridge can be used without compiling it.
+- Turning the policy off is a machine-wide, irreversible user decision; never flip it silently.
+
+# 6. Capture tooling for pixel-level parity
+
+A RenderDoc-derived capture tool can be used without any hosted AI backend: its analysis server
+speaks MCP over stdio and discovers a running GUI instance through
+`%LOCALAPPDATA%\RenderTest\agent\ipc-v1\instances`. Register the bundled interpreter directly:
+
+```jsonc
+{
+  "mcpServers": {
+    "framecapture": {
+      "command": "<FRAMECAPTURE_ROOT>\\runtime\\python\\python.exe",
+      "args": ["-m", "rendertest_mcp.server"],
+      "env": { "RENDERTEST_AGENT_ROOT": "%LOCALAPPDATA%\\RenderTest\\agent" }
+    }
+  }
+}
+```
+
+The GUI must be open on the `.rdc`. The 35 tools include `pick_pixel`, `get_texture_stats`,
+`pixel_history`, `debug_pixel`, `get_cbuffer`, `get_pass_resources`, `export_overlay` — enough to
+trace one pixel's lighting samples and pass chain, which is what pixel-parity work needs.
+
+# 7. Pixel-parity acceptance gates
+
+Use these instead of "looks close". Freeze camera, resolution and post-process before comparing.
+
+| Gate | Measure | Pass condition |
+|---|---|---|
+| G1 geometry | SCN-derived world transform per actor | position 0 cm, rotation < 1e-4, scale < 1e-4 |
+| G2 materials | per-submesh ALBM/NRMR/ATOS/EMI binding and sampler | no glTF placeholder, no wrong Null, ATOS semantics verified |
+| G3 lights | per-light position/direction/intensity/color/cone/falloff/IES | zero error on all source lights, IES assigned, IBL/probe/`.prb` reproduced |
+| G4 post-process | `PZ_*` zone fields (AutoExposure, EV, LUT, tonemap) | field-for-field, no subjective exposure scaling |
+| G5 pixels | same viewpoint A/B capture | 95% of pixels within ΔE2000 <= 2; every remaining diff attributed to a named pass |
+| G6 pass structure | captured event tree | GBuffer/shadow/SSR/volumetric/post pass count and order match, diffs documented |
+| G7 performance | per-pass GPU duration on the target machine | no regression at unchanged image quality |
+
+Never report G3/G4 as passed because lights or a LUT exist, and never report G5 without an A/B
+capture pair at a frozen viewpoint.

@@ -23,6 +23,7 @@ Before using it, define local paths for the target UE project, UE executable, DM
 - **Coat / hair / accessories:** read [references/character/secondary-motion.md](references/character/secondary-motion.md) and [references/character/chain-pipeline.md](references/character/chain-pipeline.md); retain already-correct body animation.
 - **Executable tools / native implementation:** read [references/character/toolkit.md](references/character/toolkit.md) for bundled tools, dependencies, configuration, integration and reproducible commands. These tools are included in this skill, not only in a local project.
 - **Missing author reference data:** read [references/local-game-sources.md](references/local-game-sources.md); inspect the matching original-game resources rather than inventing parameters.
+- **Source archives, engine version, or build tooling:** read [references/source-acquisition-and-engine-gates.md](references/source-acquisition-and-engine-gates.md) before extracting from a retail pak, opening a backup authored in another engine version, or promising any C++ build on Windows.
 - **HeavyTest continuation:** read [references/character/heavytest-20261010.md](references/character/heavytest-20261010.md). Dated evidence and limitations are not universal guarantees.
 - **Earlier local scene repair work:** read [references/local-scene-history.md](references/local-scene-history.md) and [references/round2-source-truth.md](references/round2-source-truth.md). These preserve local source-truth fixes without replacing newer remote scene/lighting status.
 
@@ -35,6 +36,8 @@ Character helpers are in `scripts/character/` and the native reference module is
 - For scene restoration use a dedicated final level such as `/Game/Maps/M2_Arcade_Final`; for character experiments preserve the final scene and use a separate map such as `/Game/Maps/M2_Arcade_Vergil`.
 - Put backups under the user-selected `<BACKUP_ROOT>`.
 - On a 4 GB GPU, validate one area at a time; do not open a total M2 overview or load all regions together.
+- Before opening any inherited backup, read `FileVersionUE5` from the `.uasset`/`.umap` header and confirm the target engine supports it. Never byte-patch a newer version word down; see the engine-gate reference.
+- Before promising C++ modules or native plugins on Windows, check the Smart App Control policy state; when it is enforced, plan a Python-only path or ask the user to change the machine policy.
 - Keep original game archives and extracted source files read-only. Back up before replacing UE source or assets. Bundled asset-writing tools require explicit configuration and a matching project; never run them in the user's interactive editor for unattended validation.
 
 The historical workflows and lighting gates below apply to **scene restoration only**.
@@ -95,6 +98,7 @@ The historical workflows and lighting gates below apply to **scene restoration o
 - No `Video memory exhausted` or bulk texture duplication occurs.
 - Source-light parity is not claimed unless region-specific Point/Spot/IES objects, IBL/reflection resources, LUTs, post-process zones, and parent-chain transforms have been audited.
 - Vehicle-light parity is not claimed unless `trailer_emissivecontrol.clip`, the Arcade trailer MDF/material roles, and any scene/prefab light-component references have been audited.
+- Pixel parity is not claimed without a frozen-viewpoint A/B capture pair at fixed resolution and post-process. Use the G1-G7 gate table in [references/source-acquisition-and-engine-gates.md](references/source-acquisition-and-engine-gates.md); a diff that is not attributed to a named pass is not a result.
 
 For the portable debugging history, read [references/arcade-case-study.md](references/arcade-case-study.md).
 
