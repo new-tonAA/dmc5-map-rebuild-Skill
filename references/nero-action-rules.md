@@ -95,3 +95,27 @@ model. Two Nero-specific rules that are easy to get wrong:
    input must then be a no-op until a new arm is equipped.
 2. **Table Hopper is not a dodge with a different name.** It requires an incoming attack; without one
    the same input must produce the ordinary dodge, otherwise the counter window is free.
+
+# 6. Move variants and arm economy
+
+The model now resolves the following canonical families (each with a test that asserts the exact
+action id):
+
+- Red Queen ground: 4-stage chain, pause branch, `Streak` (lock+fwd), `HardWay` (lock+back),
+  `Shuffle` (lock+back->forward); air: 3 stages, `RouletteSpin`, `Calibur` / `Payline`
+  (forward, selected by reach), `Split` (back), `DoubleDown` (back->forward).
+- **Exceed and devil-trigger variants are generated, not authored one by one.** One banked level
+  adds `Ex` to the Red Queen action id; devil-trigger form adds `DT` ahead of it, so the combined
+  form is `DTEx...`. A swing consumes exactly one level and sets `last_attack_ex`.
+- Devil Bringer: ground `Buster` / `BusterHold` / `Snatch` / whiff; air `AirBuster` /
+  `AirBusterHold` / `AirSnatch`; `Buster Arm` extends grab reach; DT has its own buster hold.
+- Devil Breaker: press = arm use, hold = Break Age. The arm has **durability**; exhausting it breaks
+  the arm the same way. Breaking removes the arm from the inventory and auto-equips the next one;
+  an empty inventory means the breaker input is a no-op. Inventory cycling is explicit.
+- Test count on the reference model: **53 assertions**; the UE port is kept in sync through the
+  generated arm table and the static declaration/definition check.
+
+**This is still not "all of Nero".** The per-move manifest is missing, so these id strings are
+project-local and the input-to-move mapping for several documented moves (e.g. High Roller,
+Fist Buster's enemy-specific variations, taunts and DT-only set pieces) has not been grounded. Claim
+coverage of a family, not of the entire character, until the manifest or frame data is supplied.
