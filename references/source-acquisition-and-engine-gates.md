@@ -138,6 +138,12 @@ before launching it on a small-memory machine, and record its resolution and fea
   list `ModelContextProtocol`, `ToolsetRegistry`, `AllToolsets`, which 5.6 does not ship.
 - Correct options: install the matching engine, or rebuild the content from source truth in the
   target engine. There is no byte-level downgrade path.
+- **Verified on UE 5.8.4** (`5.8.4-58902052+++UE5+Release-5.8`): the object-version ceiling is
+  `1018` (`IMPORT_TYPE_HIERARCHIES`). A headless Python commandlet opened the M2 backup, enumerated
+  its asset registry (`SourceTruthMaterials=737`, `SourceTextures=786`, `PropsLarge=1056`,
+  `PropsSmall=147`, `Maps=4`) and loaded one `Material` plus one `Texture2D` successfully. Gate 0
+  evidence: `<UE_PROJECT>/Saved/work/gate0_v58.json`. The 1018 gate is therefore a real engine
+  requirement, not a theory.
 
 # 5. Windows Smart App Control blocks all UBT compilation
 
