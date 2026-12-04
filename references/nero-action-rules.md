@@ -126,7 +126,7 @@ On its first run it found real drift, not cosmetic differences:
 - the three resource pools had been conflated in the C++ port (`DemonGauge` was missing).
 
 After fixing them the checker reports all 87 ids covered (40 in tables, 46 literal in C++, one
-explicit `UNRESOLVED` entry for `Common.Trick.Grim`, which needs an anchor system). The checker
+no unresolved ids after `Common.Trick.Grim` was implemented through the GrimAnchor state). The checker
 deliberately prints `UNRESOLVED` instead of hiding exceptions, and it only proves id parity — not
 compilation, not behavioural equivalence.
 
@@ -136,8 +136,8 @@ Additional PROVISIONAL families added later, each with an asserting test but **n
 dumped facts; they must be re-checked against the manifest before being shipped.
 
 Model ids covered after this batch: **92** (40 in generated tables, 51 literal in C++, one explicit
-`UNRESOLVED` for `Common.Trick.Grim`). Behaviour tests: **58 Nero assertions**, **48 Vergil
-assertions**.
+unresolved ids). Behaviour tests: **58 Nero assertions**, **49 Vergil assertions** (the extra one is
+the Grim Trick anchor case).
 
 **This is still not "all of Nero".** The per-move manifest is missing, so these id strings are
 project-local and the input-to-move mapping for several documented moves (e.g. High Roller,

@@ -97,6 +97,10 @@ scales incoming frontal damage to 20%, and cannot interrupt hit-stun.
    charge-release move; requiring `action == none` makes 1050/1320 unreachable.
 4. **Direction is lock-relative.** Forward means "towards target", not W. With the target on screen
    right, back->forward is A->D, not S->W.
+5. **0160 Grim Trick outranks the ordinary trick family.** It requires a locked `GrimTrickAnchor`
+   inside 1200 cm; the model carries `grim_anchor_active` / `grim_anchor_dist` and the UE port the
+   equivalent `bGrimAnchorAvailable` / `GrimAnchorDistance`. Without an anchor, the same input falls
+   through to Up / Air / Dodge / Down.
 5. **One doppelganger.** Entries 0140 and 1570 are two catalog rows for the same function; never
    spawn two instances.
 6. **Guard is not a hit reaction.** It must be entered before the hit lands; the catalog wording
