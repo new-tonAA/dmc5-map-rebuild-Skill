@@ -103,5 +103,6 @@ The historical workflows and lighting gates below apply to **scene restoration o
 - Pixel parity is not claimed without a frozen-viewpoint A/B capture pair at fixed resolution and post-process. Use the G1-G7 gate table in [references/source-acquisition-and-engine-gates.md](references/source-acquisition-and-engine-gates.md); a diff that is not attributed to a named pass is not a result.
 
 For the portable debugging history, read [references/arcade-case-study.md](references/arcade-case-study.md).
+For measured actor/light/post-process evidence on UE 5.8.4, read [references/m2-audit-2026-12-04.md](references/m2-audit-2026-12-04.md). It records an open lighting issue: two 39-light Arcade sets at identical positions are both shading the scene.
 
 For a one-pass reusable implementation, read [references/arcade-quickstart.md](references/arcade-quickstart.md), then compare against [references/arcade-golden-result.json](references/arcade-golden-result.json). Run `scripts/validate_arcade_case.py` before touching a UE project and `scripts/ue_arcade_validation.py` inside UE after assembly.
