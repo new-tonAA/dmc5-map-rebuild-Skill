@@ -115,6 +115,21 @@ action id):
 - Test count on the reference model: **53 assertions**; the UE port is kept in sync through the
   generated arm table and the static declaration/definition check.
 
+Cross-layer drift is caught by `gameplay/tools/check_rule_parity.py`, which extracts every action id
+the Python models can produce and asks whether it appears in a generated table or in the C++ port.
+On its first run it found real drift, not cosmetic differences:
+
+- directional Red Queen moves (`Streak`, `HardWay`, `Shuffle`, `Split`, `DoubleDown`, `Calibur`,
+  `Payline`, `RouletteSpin`, `Pause`) existed in the model but had no C++ resolver branch;
+- the summoned-sword families were swapped in C++ (`HeavyRain` was missing and `Blistering` was
+  mapped to the back->forward gesture);
+- the three resource pools had been conflated in the C++ port (`DemonGauge` was missing).
+
+After fixing them the checker reports all 87 ids covered (40 in tables, 46 literal in C++, one
+explicit `UNRESOLVED` entry for `Common.Trick.Grim`, which needs an anchor system). The checker
+deliberately prints `UNRESOLVED` instead of hiding exceptions, and it only proves id parity — not
+compilation, not behavioural equivalence.
+
 **This is still not "all of Nero".** The per-move manifest is missing, so these id strings are
 project-local and the input-to-move mapping for several documented moves (e.g. High Roller,
 Fist Buster's enemy-specific variations, taunts and DT-only set pieces) has not been grounded. Claim
