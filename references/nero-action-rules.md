@@ -130,6 +130,15 @@ explicit `UNRESOLVED` entry for `Common.Trick.Grim`, which needs an anchor syste
 deliberately prints `UNRESOLVED` instead of hiding exceptions, and it only proves id parity — not
 compilation, not behavioural equivalence.
 
+Additional PROVISIONAL families added later, each with an asserting test but **no confirmed clip**:
+`HighRoller` (held lock+back attack), `Rainstorm` (air gun), `BusterHeavy` (brute/boss buster),
+`SnatchHold` (held snatch), and `Common.Taunt`. Their ids and input mappings are model choices, not
+dumped facts; they must be re-checked against the manifest before being shipped.
+
+Model ids covered after this batch: **92** (40 in generated tables, 51 literal in C++, one explicit
+`UNRESOLVED` for `Common.Trick.Grim`). Behaviour tests: **58 Nero assertions**, **48 Vergil
+assertions**.
+
 **This is still not "all of Nero".** The per-move manifest is missing, so these id strings are
 project-local and the input-to-move mapping for several documented moves (e.g. High Roller,
 Fist Buster's enemy-specific variations, taunts and DT-only set pieces) has not been grounded. Claim
